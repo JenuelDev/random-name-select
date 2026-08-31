@@ -1,5 +1,7 @@
 <script setup>
-import { onMounted } from "vue";
+import { onBeforeUnmount, onMounted } from "vue";
+
+let instance = null;
 
 onMounted(() => {
     const Confettiful = function (el) {
@@ -7,7 +9,7 @@ onMounted(() => {
         this.containerEl = null;
 
         this.confettiFrequency = 3;
-        this.confettiColors = ["#EF2964", "#00C09D", "#2D87B0", "#48485E", "#EFFF1D"];
+        this.confettiColors = ["#f5147f", "#ff4fa8", "#ffc2de", "#ffe400", "#ffffff"];
         this.confettiAnimations = ["slow", "medium", "fast"];
 
         this._setupElements();
@@ -52,7 +54,13 @@ onMounted(() => {
         }, 25);
     };
 
-    window.confettiful = new Confettiful(document.querySelector(".js-container"));
+    instance = new Confettiful(document.querySelector(".js-container"));
+    window.confettiful = instance;
+});
+
+// Without this the spawn interval outlives the component and stacks up on every win.
+onBeforeUnmount(() => {
+    if (instance) clearInterval(instance.confettiInterval);
 });
 </script>
 <template>

@@ -1,8 +1,19 @@
 <script lang="ts" setup>
-import { NButton, NCard, NForm, NFormItem, NInput, NModal, NSelect } from "naive-ui";
+import { NButton, NCard, NConfigProvider, NForm, NFormItem, NInput, NModal, NSelect } from "naive-ui";
 import { ref } from "vue";
 import SelectionTypeOptions from "./selectedTypeOptions";
 import Swal from "sweetalert2";
+
+// naive-ui ships green as its primary; pull it onto the wheel's pink.
+const themeOverrides = {
+    common: {
+        primaryColor: "#f5147f",
+        primaryColorHover: "#ff4fa8",
+        primaryColorPressed: "#d81070",
+        primaryColorSuppl: "#ff4fa8",
+        borderRadius: "10px"
+    }
+};
 
 const isEdit = ref(false);
 const itemToUpdate = ref<any>(null);
@@ -61,6 +72,8 @@ function handleValidateClick(e: MouseEvent) {
                 formValue.value.nickName = null;
                 formValue.value.selectedType = null;
 
+                showStoreModal.value = false;
+
                 if (isEdit.value) {
                     isEdit.value = false;
                     emit("update", {
@@ -92,6 +105,7 @@ function cancelUpdate() {
     formValue.value.nickName = null;
     formValue.value.selectedType = null;
     isEdit.value = false;
+    showStoreModal.value = false;
 }
 
 defineExpose({
@@ -100,29 +114,81 @@ defineExpose({
 </script>
 
 <template>
-    <NModal v-model:show="showStoreModal">
-        <NCard style="max-width: 400px">
-            <h2 class="font-700 text-size-28px mb-5">{{ isEdit ? "Edit Human" : "Add Human" }}</h2>
-            <NForm ref="formRef" :label-width="80" :model="formValue" :rules="rules" :size="size">
-                <NFormItem :label="`${isEdit ? 'Edit ' : ''}Name`" path="name">
-                    <NInput v-model:value="formValue.name" placeholder="Input Name" />
-                </NFormItem>
-                <NFormItem :label="`${isEdit ? 'Edit ' : ''}Nick Name`" path="nickName">
-                    <NInput v-model:value="formValue.nickName" placeholder="Input Age" />
-                </NFormItem>
-                <NFormItem :label="`${isEdit ? 'Edit ' : ''}Image`" path="img">
-                    <NInput v-model:value="formValue.img" placeholder="Input Age" />
-                </NFormItem>
-                <NFormItem :label="`${isEdit ? 'Edit ' : ''}Type`" path="selectedType">
-                    <NSelect v-model:value="formValue.selectedType" :options="SelectionTypeOptions as any" />
-                </NFormItem>
-                <NFormItem>
-                    <NButton class="mr-2" type="info" @click="handleValidateClick">
-                        {{ isEdit ? "Update" : "Add Item" }}
-                    </NButton>
-                    <NButton v-if="isEdit" @click="cancelUpdate"> Cancel</NButton>
-                </NFormItem>
-            </NForm>
-        </NCard>
-    </NModal>
+    <NConfigProvider :theme-overrides="themeOverrides">
+        <NModal v-model:show="showStoreModal">
+            <NCard style="max-width: 420px" :bordered="false">
+                <header class="dialog__head">
+                    <span class="dialog__mark">{{ isEdit ? "✎" : "+" }}</span>
+                    <div>
+                        <h2 class="dialog__title">{{ isEdit ? "Edit name" : "Add a name" }}</h2>
+                        <p class="dialog__sub">It goes straight onto the wheel.</p>
+                    </div>
+                </header>
+
+                <NForm ref="formRef" :model="formValue" :rules="rules" :size="size" label-placement="top">
+                    <NFormItem label="Name" path="name">
+                        <NInput v-model:value="formValue.name" placeholder="e.g. Jenuel" />
+                    </NFormItem>
+                    <NFormItem label="Nickname" path="nickName">
+                        <NInput v-model:value="formValue.nickName" placeholder="e.g. The Coder" />
+                    </NFormItem>
+                    <NFormItem label="Image URL" path="img">
+                        <NInput v-model:value="formValue.img" placeholder="Optional — https://…" />
+                    </NFormItem>
+                    <NFormItem label="Type" path="selectedType">
+                        <NSelect v-model:value="formValue.selectedType" :options="SelectionTypeOptions as any" />
+                    </NFormItem>
+                    <div class="dialog__actions">
+                        <NButton v-if="isEdit" quaternary @click="cancelUpdate">Cancel</NButton>
+                        <NButton color="#f5147f" @click="handleValidateClick">
+                            {{ isEdit ? "Save changes" : "Add to wheel" }}
+                        </NButton>
+                    </div>
+                </NForm>
+            </NCard>
+        </NModal>
+    </NConfigProvider>
 </template>
+
+<style scoped>
+.dialog__head {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 18px;
+}
+
+.dialog__mark {
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    flex: none;
+    border-radius: 14px;
+    background: linear-gradient(160deg, #ff4fa8, #f5147f);
+    color: #fff;
+    font-size: 18px;
+    font-weight: 700;
+    box-shadow: 0 10px 22px -8px rgba(245, 20, 127, 0.7);
+}
+
+.dialog__title {
+    margin: 0;
+    font-size: 19px;
+    font-weight: 700;
+    color: #2b2430;
+}
+
+.dialog__sub {
+    margin: 2px 0 0;
+    font-size: 12px;
+    color: #b3a3ae;
+}
+
+.dialog__actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-top: 6px;
+}
+</style>
