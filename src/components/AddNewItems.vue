@@ -1,194 +1,166 @@
 <script lang="ts" setup>
-import { NButton, NCard, NConfigProvider, NForm, NFormItem, NInput, NModal, NSelect } from "naive-ui";
-import { ref } from "vue";
-import SelectionTypeOptions from "./selectedTypeOptions";
-import Swal from "sweetalert2";
+import { nextTick, reactive, ref } from "vue";
+import { X } from "@lucide/vue";
+import ItemAvatar from "./ItemAvatar.vue";
+import typeOptions from "./selectedTypeOptions";
+import type { Item, ItemRef } from "../lib/types";
+import { PALETTE } from "../lib/wheel";
 
-// naive-ui ships green as its primary; pull it onto the wheel's pink.
-const themeOverrides = {
-    common: {
-        primaryColor: "#f5147f",
-        primaryColorHover: "#ff4fa8",
-        primaryColorPressed: "#d81070",
-        primaryColorSuppl: "#ff4fa8",
-        borderRadius: "10px"
+const emit = defineEmits<{ (e: "add", item: Item): void; (e: "update", item: ItemRef): void }>();
+
+const dialogRef = ref<HTMLDialogElement | null>(null);
+const nameRef = ref<HTMLInputElement | null>(null);
+const editing = ref<ItemRef | null>(null);
+const nameMissing = ref(false);
+const form = reactive({ name: "", nickName: "", img: "", selectedType: null as string | null });
+
+function open(item: ItemRef | null, name = "") {
+    editing.value = item;
+    nameMissing.value = false;
+    form.name = item?.data.name || name;
+    form.nickName = item?.data.nickName || "";
+    form.img = item?.data.img || "";
+    form.selectedType = item?.data.selectedType || null;
+    dialogRef.value?.showModal();
+    nextTick(() => nameRef.value?.focus());
+}
+
+function close() {
+    dialogRef.value?.close();
+}
+
+function submit() {
+    const name = form.name.trim();
+    if (!name) {
+        nameMissing.value = true;
+        nameRef.value?.focus();
+        return;
     }
-};
-
-const isEdit = ref(false);
-const itemToUpdate = ref<any>(null);
-const emit = defineEmits(["add", "update"]);
-const showStoreModal = ref(false);
-const formRef = ref();
-const size = ref<"small" | "medium" | "large">("medium");
-const formValue = ref<{
-    name: null | string;
-    nickName: null | string;
-    img: string | null;
-    selectedType: string | null;
-}>({
-    name: null,
-    nickName: null,
-    img: null,
-    selectedType: null
-});
-
-const rules = {
-    name: {
-        required: true,
-        message: "Enter Name",
-        trigger: ["input"]
-    },
-    nickName: {
-        required: true,
-        message: "Enter NickName",
-        trigger: ["input"]
-    },
-    img: {
-        required: false,
-        message: "Enter Image URL",
-        trigger: ["input"]
-    },
-    selectedType: {
-        required: false,
-        message: "please Selected Type",
-        trigger: ["change"]
-    }
-};
-
-function handleValidateClick(e: MouseEvent) {
-    e.preventDefault();
-    if (formRef.value)
-        formRef.value?.validate((errors: any) => {
-            if (!errors) {
-                const data = {
-                    name: formValue.value.name,
-                    img: formValue.value.img,
-                    nickName: formValue.value.nickName,
-                    selectedType: formValue.value.selectedType
-                };
-                formValue.value.name = null;
-                formValue.value.img = null;
-                formValue.value.nickName = null;
-                formValue.value.selectedType = null;
-
-                showStoreModal.value = false;
-
-                if (isEdit.value) {
-                    isEdit.value = false;
-                    emit("update", {
-                        index: itemToUpdate.value.index,
-                        data: data
-                    });
-                    return;
-                }
-                emit("add", data);
-            } else {
-                Swal.fire("Oops! Error", "Please Check fields you might forgot something.", "error");
-            }
-        });
+    const data: Item = {
+        name,
+        nickName: form.nickName.trim() || null,
+        img: form.img.trim() || null,
+        selectedType: form.selectedType
+    };
+    if (editing.value) emit("update", { index: editing.value.index, data });
+    else emit("add", data);
+    close();
 }
 
-function toggleEdit(item: any) {
-    showStoreModal.value = true;
-    isEdit.value = !!item;
-    itemToUpdate.value = item;
-    formValue.value.name = item && item.data && item.data.name ? item.data.name : null;
-    formValue.value.img = item && item.data && item.data.img ? item.data.img : null;
-    formValue.value.nickName = item && item.data && item.data.nickName ? item.data.nickName : null;
-    formValue.value.selectedType = item && item.data && item.data.selectedType ? item.data.selectedType : null;
-}
-
-function cancelUpdate() {
-    formValue.value.name = null;
-    formValue.value.img = null;
-    formValue.value.nickName = null;
-    formValue.value.selectedType = null;
-    isEdit.value = false;
-    showStoreModal.value = false;
-}
-
-defineExpose({
-    toggleEdit
-});
+defineExpose({ open });
 </script>
 
 <template>
-    <NConfigProvider :theme-overrides="themeOverrides">
-        <NModal v-model:show="showStoreModal">
-            <NCard style="max-width: 420px" :bordered="false">
-                <header class="dialog__head">
-                    <span class="dialog__mark">{{ isEdit ? "✎" : "+" }}</span>
-                    <div>
-                        <h2 class="dialog__title">{{ isEdit ? "Edit name" : "Add a name" }}</h2>
-                        <p class="dialog__sub">It goes straight onto the wheel.</p>
-                    </div>
-                </header>
+    <dialog ref="dialogRef" class="dialog" aria-labelledby="dialog-title" @mousedown.self="close">
+        <form class="dialog__form" novalidate @submit.prevent="submit">
+            <header class="dialog__head">
+                <ItemAvatar :name="form.name" :img="form.img.trim()" :color="PALETTE[1]" />
+                <h2 id="dialog-title">{{ editing ? "Edit name" : "Add a name" }}</h2>
+                <button class="icon-btn" type="button" aria-label="Close" @click="close"><X :size="20" /></button>
+            </header>
 
-                <NForm ref="formRef" :model="formValue" :rules="rules" :size="size" label-placement="top">
-                    <NFormItem label="Name" path="name">
-                        <NInput v-model:value="formValue.name" placeholder="e.g. Jenuel" />
-                    </NFormItem>
-                    <NFormItem label="Nickname" path="nickName">
-                        <NInput v-model:value="formValue.nickName" placeholder="e.g. The Coder" />
-                    </NFormItem>
-                    <NFormItem label="Image URL" path="img">
-                        <NInput v-model:value="formValue.img" placeholder="Optional — https://…" />
-                    </NFormItem>
-                    <NFormItem label="Type" path="selectedType">
-                        <NSelect v-model:value="formValue.selectedType" :options="SelectionTypeOptions as any" />
-                    </NFormItem>
-                    <div class="dialog__actions">
-                        <NButton v-if="isEdit" quaternary @click="cancelUpdate">Cancel</NButton>
-                        <NButton color="#f5147f" @click="handleValidateClick">
-                            {{ isEdit ? "Save changes" : "Add to wheel" }}
-                        </NButton>
-                    </div>
-                </NForm>
-            </NCard>
-        </NModal>
-    </NConfigProvider>
+            <label class="field">
+                <span>Name</span>
+                <input
+                    ref="nameRef"
+                    v-model="form.name"
+                    class="input"
+                    autocomplete="off"
+                    :aria-invalid="nameMissing"
+                    aria-describedby="name-error"
+                    @input="nameMissing = false"
+                />
+                <small v-if="nameMissing" id="name-error" class="field__error">Enter a name to put on the wheel.</small>
+            </label>
+
+            <label class="field">
+                <span>Nickname <em>optional</em></span>
+                <input v-model="form.nickName" class="input" autocomplete="off" placeholder="The Coder" />
+            </label>
+
+            <label class="field">
+                <span>Photo link <em>optional</em></span>
+                <input v-model="form.img" class="input" type="url" autocomplete="off" placeholder="https://" />
+            </label>
+
+            <label class="field">
+                <span>Type <em>optional</em></span>
+                <select v-model="form.selectedType" class="input">
+                    <option v-for="option in typeOptions" :key="option.label" :value="option.value">
+                        {{ option.value ? option.label : "None" }}
+                    </option>
+                </select>
+            </label>
+
+            <footer class="dialog__foot">
+                <button class="btn btn--quiet" type="button" @click="close">Cancel</button>
+                <button class="btn btn--gold" type="submit">{{ editing ? "Save changes" : "Add to wheel" }}</button>
+            </footer>
+        </form>
+    </dialog>
 </template>
 
 <style scoped>
+.dialog {
+    width: min(420px, calc(100vw - 32px));
+    max-height: calc(100vh - 32px);
+    margin: auto;
+    padding: 0;
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    background: var(--panel);
+    color: var(--ink);
+    box-shadow: 0 40px 80px -20px rgba(0, 0, 0, 0.7);
+}
+
+.dialog::backdrop {
+    background: rgba(6, 10, 36, 0.72);
+}
+
+.dialog__form {
+    display: grid;
+    gap: 16px;
+    padding: 20px;
+}
+
 .dialog__head {
     display: flex;
     align-items: center;
     gap: 12px;
-    margin-bottom: 18px;
 }
 
-.dialog__mark {
-    display: grid;
-    place-items: center;
-    width: 40px;
-    height: 40px;
-    flex: none;
-    border-radius: 14px;
-    background: linear-gradient(160deg, #ff4fa8, #f5147f);
-    color: #fff;
-    font-size: 18px;
-    font-weight: 700;
-    box-shadow: 0 10px 22px -8px rgba(245, 20, 127, 0.7);
-}
-
-.dialog__title {
+.dialog__head h2 {
+    flex: 1;
     margin: 0;
-    font-size: 19px;
+    font-family: var(--font-display);
+    font-size: 26px;
     font-weight: 700;
-    color: #2b2430;
+    line-height: 1.1;
 }
 
-.dialog__sub {
-    margin: 2px 0 0;
-    font-size: 12px;
-    color: #b3a3ae;
+.field {
+    display: grid;
+    gap: 6px;
+    font-size: 14px;
+    font-weight: 600;
 }
 
-.dialog__actions {
+.field em {
+    color: var(--muted);
+    font-style: normal;
+    font-weight: 400;
+}
+
+.field__error {
+    color: #ff9aa6;
+    font-size: 13px;
+    font-weight: 500;
+}
+
+.dialog__foot {
     display: flex;
     justify-content: flex-end;
     gap: 8px;
-    margin-top: 6px;
+    margin-top: 4px;
 }
 </style>

@@ -1,15 +1,23 @@
 :root {
-    font-family: Poppins, Inter, Avenir, Helvetica, Arial, sans-serif;
+    --stage: #18256f;
+    --stage-deep: #0a1036;
+    --panel: #18225e;
+    --panel-raised: #243079;
+    --line: #3b4a9f;
+    --ink: #f6f7ff;
+    --muted: #b1bbec;
+    --gold: #ffc629;
+    --red: #e5243b;
+
+    --font-display: "Barlow Condensed", "Arial Narrow", sans-serif;
+    --font-body: Barlow, "Segoe UI", Helvetica, Arial, sans-serif;
+
+    color-scheme: dark;
+    color: var(--ink);
+    background-color: var(--stage-deep);
+    font-family: var(--font-body);
     font-size: 16px;
     line-height: 1.5;
-    font-weight: 400;
-
-    color-scheme: light;
-    color: #2b2430;
-    background-color: #fdf4f8;
-
-    font-synthesis: none;
-    text-rendering: optimizeLegibility;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     -webkit-text-size-adjust: 100%;
@@ -17,78 +25,116 @@
 
 * {
     box-sizing: border-box;
+    scrollbar-color: var(--line) transparent;
+    scrollbar-width: thin;
 }
 
 body {
     margin: 0;
     min-width: 320px;
-    min-height: 100vh;
-    overflow-x: hidden;
 }
 
-#app {
-    min-height: 100vh;
+:focus-visible {
+    outline: 2px solid var(--gold);
+    outline-offset: 2px;
 }
 
-/* Thin, tinted scrollbars so the side rail stays quiet. */
-::-webkit-scrollbar {
-    width: 6px;
-    height: 6px;
+/* ---------- shared controls ---------- */
+
+.btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 40px;
+    padding: 0 16px;
+    border: 0;
+    border-radius: 10px;
+    font-family: inherit;
+    font-size: 15px;
+    font-weight: 600;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: background 0.15s ease;
 }
 
-::-webkit-scrollbar-track {
+.btn:disabled,
+.icon-btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+
+.btn--gold {
+    background: var(--gold);
+    color: #1a1033;
+}
+
+.btn--gold:hover:not(:disabled) {
+    background: #ffd65e;
+}
+
+.btn--quiet {
+    background: var(--panel-raised);
+    color: var(--ink);
+}
+
+.btn--quiet:hover:not(:disabled) {
+    background: var(--line);
+}
+
+.icon-btn {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 40px;
+    height: 40px;
+    padding: 0;
+    border: 0;
+    border-radius: 10px;
     background: transparent;
+    color: var(--muted);
+    cursor: pointer;
 }
 
-::-webkit-scrollbar-thumb {
-    border-radius: 999px;
-    background: #f0d4e3;
+.icon-btn:hover:not(:disabled) {
+    background: var(--panel-raised);
+    color: var(--ink);
 }
 
-::-webkit-scrollbar-thumb:hover {
-    background: #e5b9d3;
+.input {
+    width: 100%;
+    min-width: 0;
+    height: 42px;
+    padding: 0 12px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: var(--stage-deep);
+    color: var(--ink);
+    font-family: inherit;
+    font-size: 16px;
+    font-weight: 400;
 }
 
-/* ---------- SweetAlert2 + naive-ui, pulled into the pink/white system ---------- */
-
-.swal2-popup {
-    z-index: 9999999;
-    border-radius: 24px !important;
-    font-family: Poppins, Inter, system-ui, sans-serif !important;
-    box-shadow: 0 30px 70px -30px rgba(206, 106, 158, 0.9) !important;
+.input::placeholder {
+    color: #8d98d3;
+    opacity: 1;
 }
 
-.swal2-title {
-    color: #2b2430 !important;
-    font-size: 22px !important;
-    font-weight: 700 !important;
+.input:focus {
+    border-color: var(--gold);
+    outline: 1px solid var(--gold);
+    outline-offset: 0;
 }
 
-.swal2-html-container {
-    overflow: visible !important;
-    color: #7d6f79 !important;
-    font-size: 14px !important;
+.input[aria-invalid="true"] {
+    border-color: #ff9aa6;
 }
 
-.swal2-styled.swal2-confirm {
-    border-radius: 12px !important;
-    background: linear-gradient(160deg, #ff4fa8, #f5147f) !important;
-    box-shadow: 0 10px 24px -10px rgba(245, 20, 127, 0.9) !important;
-    font-weight: 600 !important;
-}
-
-.swal2-styled.swal2-cancel {
-    border-radius: 12px !important;
-    background: #fdf1f7 !important;
-    color: #8d7c88 !important;
-    font-weight: 600 !important;
-}
-
-.swal2-styled:focus {
-    box-shadow: none !important;
-}
-
-.n-card {
-    border-radius: 24px !important;
-    box-shadow: 0 30px 70px -30px rgba(206, 106, 158, 0.9) !important;
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation: none !important;
+        transition: none !important;
+    }
 }
